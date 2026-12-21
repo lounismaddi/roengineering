@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A preliminary, assumption-led brackish-water reverse-osmosis sizing example for 50 cubic metres per hour of permeate.">
+  <title>Brackish RO sizing example | roengineering</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #163337;
+      --muted: #4b6263;
+      --paper: #f4f3ec;
+      --surface: #fffefa;
+      --line: #cbd4cc;
+      --teal: #176b65;
+      --teal-dark: #104c49;
+      --aqua: #dcece5;
+      --amber: #8a4c13;
+      --amber-bg: #f8ead5;
+      --red: #7a3025;
+      --red-bg: #f4e3df;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+      --space-7: 48px;
+      --space-8: 64px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    a { color: var(--teal-dark); }
+    a:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+
+    .page {
+      width: min(1120px, calc(100% - 32px));
+      margin-inline: auto;
+    }
+
+    .topbar {
+      padding-block: var(--space-4);
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(220px, 0.55fr);
+      align-items: end;
+      gap: var(--space-7);
+      padding-block: var(--space-8) var(--space-7);
+    }
+
+    .eyebrow {
+      margin: 0 0 var(--space-3);
+      color: var(--teal-dark);
+      font-size: 0.875rem;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      max-width: 760px;
+      margin-bottom: var(--space-4);
+      font-size: clamp(2.25rem, 6vw, 4.25rem);
+      letter-spacing: -0.055em;
+      line-height: 1.04;
+    }
+
+    h2 {
+      margin-bottom: var(--space-4);
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      letter-spacing: -0.035em;
+      line-height: 1.2;
+    }
+
+    h3 {
+      margin-bottom: var(--space-2);
+      font-size: 1.0625rem;
+      line-height: 1.35;
+    }
+
+    .lede {
+      max-width: 690px;
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 1.125rem;
+    }
+
+    .stamp {
+      border-left: 3px solid var(--teal);
+      padding: var(--space-3) 0 var(--space-3) var(--space-4);
+      color: var(--muted);
+      font-size: 0.9375rem;
+    }
+
+    .stamp strong {
+      display: block;
+      margin-bottom: var(--space-1);
+      color: var(--ink);
+    }
+
+    .notice {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: var(--space-3);
+      align-items: start;
+      margin-bottom: var(--space-6);
+      border: 1px solid #d5b17d;
+      border-left: 5px solid var(--amber);
+      background: var(--amber-bg);
+      padding: var(--space-4) var(--space-5);
+    }
+
+    .notice strong { color: #69380c; }
+    .notice p { margin: 0; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-block: 1px solid var(--line);
+      margin-bottom: var(--space-8);
+    }
+
+    .metric {
+      padding: var(--space-5) var(--space-4);
+      border-right: 1px solid var(--line);
+    }
+
+    .metric:first-child { padding-left: 0; }
+    .metric:last-child { border-right: 0; }
+    .metric dt {
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 650;
+    }
+
+    .metric dd {
+      margin: var(--space-2) 0 0;
+      color: var(--teal-dark);
+      font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+      font-weight: 760;
+      letter-spacing: -0.045em;
+      line-height: 1.1;
+    }
+
+    main { padding-bottom: var(--space-8); }
+
+    .section {
+      padding-block: var(--space-7);
+      border-top: 1px solid var(--line);
+    }
+
+    .section-intro {
+      max-width: 700px;
+      margin-bottom: var(--space-5);
+      color: var(--muted);
+    }
+
+    .columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-6);
+    }
+
+    .assumption-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-4) var(--space-6);
+      margin: 0;
+    }
+
+    .assumption-list div {
+      border-top: 2px solid var(--line);
+      padding-top: var(--space-3);
+    }
+
+    .assumption-list dt {
+      margin-bottom: var(--space-1);
+      font-weight: 720;
+    }
+
+    .assumption-list dd {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .equation {
+      margin: 0 0 var(--space-4);
+      background: var(--surface);
+      border-left: 3px solid var(--teal);
+      padding: var(--space-3) var(--space-4);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9375rem;
+      overflow-wrap: anywhere;
+    }
+
+    .equation small {
+      display: block;
+      margin-top: var(--space-2);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.8125rem;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    caption {
+      padding: var(--space-3) var(--space-4);
+      color: var(--muted);
+      text-align: left;
+      font-size: 0.875rem;
+    }
+
+    th, td {
+      padding: var(--space-3) var(--space-4);
+      border-top: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    thead th {
+      border-top: 0;
+      background: var(--aqua);
+      color: var(--teal-dark);
+      font-size: 0.875rem;
+    }
+
+    tbody th { font-weight: 650; }
+    td.numeric, th.numeric { text-align: right; white-space: nowrap; }
+
+    .status {
+      display: inline-block;
+      border-radius: 2px;
+      padding: 2px var(--space-2);
+      font-size: 0.8125rem;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .status-screen { background: var(--aqua); color: var(--teal-dark); }
+    .status-open { background: var(--amber-bg); color: #69380c; }
+
+    .array {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: var(--space-4);
+      margin-block: var(--space-5);
+    }
+
+    .stage {
+      border-top: 4px solid var(--teal);
+      background: var(--surface);
+      padding: var(--space-4);
+    }
+
+    .stage strong {
+      display: block;
+      margin-bottom: var(--space-2);
+      color: var(--teal-dark);
+    }
+
+    .stage p { margin: 0; color: var(--muted); }
+
+    .callout {
+      margin-top: var(--space-5);
+      border: 1px solid var(--line);
+      padding: var(--space-4) var(--space-5);
+      color: var(--muted);
+    }
+
+    .callout strong { color: var(--ink); }
+
+    .risk {
+      border-left: 4px solid var(--red);
+      background: var(--red-bg);
+      padding: var(--space-4) var(--space-5);
+    }
+
+    .risk h3 { color: var(--red); }
+    .risk p:last-child { margin-bottom: 0; }
+
+    .risk-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3) var(--space-6);
+      margin-bottom: 0;
+      padding-left: 1.25rem;
+      color: var(--muted);
+    }
+
+    .risk-list li { padding-left: var(--space-1); }
+    .footnote { color: var(--muted); font-size: 0.875rem; }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding-block: var(--space-5);
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; gap: var(--space-5); padding-block: var(--space-7) var(--space-6); }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric:nth-child(2) { border-right: 0; }
+      .metric:nth-child(n+3) { border-top: 1px solid var(--line); }
+      .metric:nth-child(3) { padding-left: 0; }
+      .columns { grid-template-columns: 1fr; gap: var(--space-5); }
+      .section { padding-block: var(--space-6); }
+    }
+
+    @media (max-width: 520px) {
+      .assumption-list, .risk-list { grid-template-columns: 1fr; }
+      .array { grid-template-columns: 1fr; }
+      th, td { padding: var(--space-3); }
+      .notice { padding: var(--space-3); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+
+    @media print {
+      body { background: white; }
+      .page { width: 100%; }
+      .hero { padding-block: 24px; }
+      .section { break-inside: avoid; padding-block: 24px; }
+      .notice, .risk, .table-wrap, .stage { print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <header class="page">
+    <div class="topbar">roengineering / preliminary process note</div>
+    <div class="hero">
+      <div>
+        <p class="eyebrow">Brackish well water · concept sizing</p>
+        <h1>A first-pass RO size, with assumptions in plain view.</h1>
+        <p class="lede">A screening example for 50 m<sup>3</sup>/h of permeate from a 3,000 mg/L TDS well source. This is a starting point for a membrane projection, not a construction design.</p>
+      </div>
+      <aside class="stamp" aria-label="Design basis">
+        <strong>Design basis supplied</strong>
+        Feed temperature 18–28 °C<br>
+        Well water, reported SDI 2<br>
+        Permeate target not supplied
+      </aside>
+    </div>
+    <div class="notice" role="note">
+      <span aria-hidden="true">!</span>
+      <p><strong>Screening only.</strong> Recovery, membrane properties, permeate quality, and salt scaling limits depend on inputs that were not provided. Values below are explicitly assumed and must be replaced with a current manufacturer projection and full water analysis.</p>
+    </div>
+    <dl class="metrics" aria-label="Preliminary sizing highlights">
+      <div class="metric"><dt>Permeate flow</dt><dd>50 <small>m<sup>3</sup>/h</small></dd></div>
+      <div class="metric"><dt>Assumed recovery</dt><dd>75<small>%</small></dd></div>
+      <div class="metric"><dt>Average flux</dt><dd>28.2 <small>LMH</small></dd></div>
+      <div class="metric"><dt>Cold-case pressure</dt><dd>14.2 <small>barg</small></dd></div>
+    </dl>
+  </header>
+
+  <main class="page">
+    <section class="section" aria-labelledby="assumptions-title">
+      <p class="eyebrow">01 / Basis</p>
+      <h2 id="assumptions-title">Known inputs and working assumptions</h2>
+      <p class="section-intro">The supplied values are kept separate from placeholders used to demonstrate the sizing method.</p>
+      <dl class="assumption-list">
+        <div>
+          <dt>Supplied</dt>
+          <dd>Permeate flow 50 m<sup>3</sup>/h; feed TDS 3,000 mg/L; temperature range 18–28 °C; well source; reported SDI 2.</dd>
+        </div>
+        <div>
+          <dt>Permeate quality (assumed)</dt>
+          <dd>100 mg/L TDS for mass-balance and osmotic-pressure screening only. No product-water specification was given.</dd>
+        </div>
+        <div>
+          <dt>Recovery (assumed)</dt>
+          <dd>75%, subject to scaling analysis, antiscalant limits, concentrate disposal limits, and membrane projection.</dd>
+        </div>
+        <div>
+          <dt>Element and array (assumed)</dt>
+          <dd>8-inch elements, 37 m<sup>2</sup> active area each, 8 elements per vessel; 6 vessels in a 4:2 two-stage arrangement.</dd>
+        </div>
+        <div>
+          <dt>Membrane transport (assumed)</dt>
+          <dd>Water permeability A = 4.0 LMH/bar at 25 °C; temperature correction per the screening equation below; average polarization factor β = 1.10.</dd>
+        </div>
+        <div>
+          <dt>Pressure and energy (assumed)</dt>
+          <dd>Array pressure drop 1.5 bar; permeate pressure 0 barg; pump efficiency 80%, motor 95%, VFD 97%; no energy-recovery device.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="section" aria-labelledby="balance-title">
+      <p class="eyebrow">02 / Water and salt</p>
+      <h2 id="balance-title">Flow balance at the assumed recovery</h2>
+      <div class="columns">
+        <div>
+          <p class="equation">Q<sub>f</sub> = Q<sub>p</sub> / Y = 50 / 0.75 = 66.7 m<sup>3</sup>/h</p>
+          <p class="equation">Q<sub>c</sub> = Q<sub>f</sub> − Q<sub>p</sub> = 66.7 − 50 = 16.7 m<sup>3</sup>/h</p>
+          <p class="equation">C<sub>c</sub> = (Q<sub>f</sub>C<sub>f</sub> − Q<sub>p</sub>C<sub>p</sub>) / Q<sub>c</sub> = 11,700 mg/L
+            <small>Assuming C<sub>f</sub> = 3,000 mg/L and C<sub>p</sub> = 100 mg/L. Salt balance: 200 kg/h in = 5 kg/h permeate + 195 kg/h concentrate.</small>
+          </p>
+        </div>
+        <div>
+          <p class="equation">C<sub>fc,avg</sub> = C<sub>f</sub> × ln[1 / (1 − Y)] / Y = 5,545 mg/L</p>
+          <p class="equation">π ≈ 0.75 bar × TDS / 1,000 mg/L
+            <small>NaCl-equivalent screening approximation only; not a substitute for ion-specific osmotic pressure.</small>
+          </p>
+          <p class="equation">π<sub>fc</sub> ≈ 4.16 bar; βπ<sub>fc</sub> ≈ 4.57 bar
+            <small>Using average feed-side concentration and assumed β = 1.10. Permeate osmotic pressure at 100 mg/L ≈ 0.075 bar.</small>
+          </p>
+        </div>
+      </div>
+      <p class="callout"><strong>Interpretation:</strong> 75% recovery implies a concentrate flow of about 16.7 m<sup>3</sup>/h and a salt concentration around 11.7 g/L under the assumed product TDS. Whether that recovery is acceptable is unknown until scale-forming ions and disposal constraints are reviewed.</p>
+    </section>
+
+    <section class="section" aria-labelledby="array-title">
+      <p class="eyebrow">03 / Membrane area</p>
+      <h2 id="array-title">A plausible element count for screening</h2>
+      <p class="section-intro">Use the supplied well-water / SDI &lt; 3 screening flux band of 27–34 LMH. Start with a provisional target of 30 LMH; the whole-vessel count brings the actual average flux lower.</p>
+      <p class="equation">N<sub>e</sub> = Q<sub>p</sub> × 1,000 / (J<sub>target</sub> × S<sub>element</sub>) = 50,000 / (30 × 37) = 45.0 → 46 theoretical elements; select 48 to fill whole 8-element vessels.</p>
+      <p class="equation">S<sub>total</sub> = 48 × 37 = 1,776 m<sup>2</sup>; J = 50,000 / 1,776 = 28.15 LMH</p>
+      <div class="array" aria-label="Conceptual two-stage vessel arrangement">
+        <div class="stage">
+          <strong>Stage 1 · 4 pressure vessels</strong>
+          <p>8 elements per vessel · 32 elements total</p>
+        </div>
+        <div class="stage">
+          <strong>Stage 2 · 2 pressure vessels</strong>
+          <p>8 elements per vessel · 16 elements total</p>
+        </div>
+      </div>
+      <p class="footnote">Total: 6 vessels × 8 elements = 48 elements. A 2:1 vessel split is a preliminary two-stage arrangement, not a validated hydraulic array. Confirm stage recovery, lead-element flux, tail-element concentrate flow, pressure drop, and element limits with the selected membrane model.</p>
+    </section>
+
+    <section class="section" aria-labelledby="pressure-title">
+      <p class="eyebrow">04 / Temperature and pressure</p>
+      <h2 id="pressure-title">Cold water sets the screening pressure</h2>
+      <div class="columns">
+        <div>
+          <p class="equation">TCF = exp[K × (1/298 − 1/(273 + t))]</p>
+          <p class="equation">NDP = J / (A × TCF)</p>
+          <p class="equation">P<sub>f</sub> ≈ NDP + βπ<sub>fc</sub> − π<sub>p</sub> + ΔP/2 + P<sub>p</sub>
+            <small>Assumes P<sub>p</sub> = 0 barg, ΔP = 1.5 bar, A = 4.0 LMH/bar, and βπ<sub>fc</sub> − π<sub>p</sub> ≈ 4.50 bar. K = 3,020 at or below 25 °C; 2,640 above 25 °C.</small>
+          </p>
+        </div>
+        <div>
+          <div class="table-wrap">
+            <table>
+              <caption>Average-flux screening estimates; pressure is gauge pressure</caption>
+              <thead>
+                <tr><th scope="col">Feed temp.</th><th scope="col" class="numeric">TCF</th><th scope="col" class="numeric">NDP (bar)</th><th scope="col" class="numeric">Feed pressure (barg)</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">18 °C</th><td class="numeric">0.784</td><td class="numeric">8.98</td><td class="numeric"><strong>14.23</strong></td></tr>
+                <tr><th scope="row">25 °C</th><td class="numeric">1.000</td><td class="numeric">7.04</td><td class="numeric">12.29</td></tr>
+                <tr><th scope="row">28 °C</th><td class="numeric">1.092</td><td class="numeric">6.44</td><td class="numeric">11.69</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="footnote">Estimated from a lumped average concentration and flux. Real pressure, permeate flow, and salt passage require element-by-element projection, including membrane aging and fouling cases.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="power-title">
+      <p class="eyebrow">05 / Pump energy</p>
+      <h2 id="power-title">RO high-pressure pump only</h2>
+      <p class="section-intro">The estimate assumes the pump carries the full feed flow and there is no energy recovery. Intake, pretreatment, transfer, and other plant loads are excluded.</p>
+      <p class="equation">P<sub>shaft</sub> = Q × ΔP / (36 × η<sub>pump</sub>); P<sub>el</sub> = P<sub>shaft</sub> / (η<sub>motor</sub> × η<sub>VFD</sub>)</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Screening energy estimates using Q = 66.7 m<sup>3</sup>/h and combined motor/VFD efficiency of 0.95 × 0.97</caption>
+          <thead>
+            <tr><th scope="col">Case</th><th scope="col" class="numeric">Pressure (barg)</th><th scope="col" class="numeric">Electrical power (kW)</th><th scope="col" class="numeric">HP-pump SEC (kWh/m<sup>3</sup>)</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">18 °C · cold case</th><td class="numeric">14.23</td><td class="numeric">35.7</td><td class="numeric">0.715</td></tr>
+            <tr><th scope="row">25 °C · reference</th><td class="numeric">12.29</td><td class="numeric">30.9</td><td class="numeric">0.617</td></tr>
+            <tr><th scope="row">28 °C · warm case</th><td class="numeric">11.69</td><td class="numeric">29.4</td><td class="numeric">0.587</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="footnote">SEC = estimated RO high-pressure pump electrical power / 50 m<sup>3</sup>/h permeate. These are not whole-plant SEC values and do not establish pump selection or motor rating.</p>
+    </section>
+
+    <section class="section" aria-labelledby="checks-title">
+      <p class="eyebrow">06 / Screening checks</p>
+      <h2 id="checks-title">What looks reasonable, and what is still open</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Check</th><th scope="col">Screening result</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Average flux</th><td>28.15 LMH vs. 27–34 LMH well-water band for SDI &lt; 3</td><td><span class="status status-screen">Within band</span></td></tr>
+            <tr><th scope="row">Reported SDI</th><td>2; target is &lt; 3. Confirm this is SDI<sub>15</sub> at the RO feed.</td><td><span class="status status-screen">Within target*</span></td></tr>
+            <tr><th scope="row">Recovery / scale</th><td>75% selected without complete ion analysis or antiscalant limits.</td><td><span class="status status-open">Not verified</span></td></tr>
+            <tr><th scope="row">Membrane limits</th><td>Element flux, pressure drop, minimum concentrate flow, and projection not checked.</td><td><span class="status status-open">Not verified</span></td></tr>
+            <tr><th scope="row">Pretreatment / materials</th><td>Turbidity, chlorine, metals, pH, temperature-specific materials, and pump curve not supplied.</td><td><span class="status status-open">Not verified</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="footnote">*Based only on the supplied SDI value; test method, sample location, pretreatment, and operating variability are unconfirmed.</p>
+    </section>
+
+    <section class="section" aria-labelledby="next-title">
+      <p class="eyebrow">07 / Before design</p>
+      <h2 id="next-title">Inputs needed to turn this into a design</h2>
+      <div class="risk">
+        <h3>Do not use these estimates to procure or operate equipment.</h3>
+        <p>The highest-impact unknown is whether 75% recovery is chemically safe for this water. A 3,000 mg/L TDS value alone cannot assess carbonate, sulfate, fluoride, or silica scaling.</p>
+      </div>
+      <ul class="risk-list">
+        <li>Full cation/anion analysis, pH, alkalinity, hardness, silica, sulfate, fluoride, barium, and strontium.</li>
+        <li>Feed turbidity, SDI<sub>15</sub> test details, iron, manganese, TOC, and free chlorine/ORP.</li>
+        <li>Required permeate quality and any post-treatment or blending targets.</li>
+        <li>Site elevation, brine disposal limits, operating schedule, materials constraints, and electricity cost.</li>
+        <li>Selected membrane model and current manufacturer projection at 18, 25, and 28 °C, new and aged.</li>
+        <li>Pump curves, actual system losses, minimum concentrate flow, transient design, and CIP requirements.</li>
+      </ul>
+      <p class="callout"><strong>Next step:</strong> obtain a validated feed analysis, then check recovery and antiscalant limits before fixing the array. Verify element-by-element projections, salt/water balance, pressure, permeate quality, and manufacturer operating limits in current vendor software.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="page">Illustrative engineering example · SI units · Pressure basis stated as barg where applicable · Values are assumptions unless identified as supplied inputs.</div>
+  </footer>
+</body>
+</html>
