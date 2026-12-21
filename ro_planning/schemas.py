@@ -1,10 +1,15 @@
 from collections import defaultdict, deque
 from decimal import Decimal
-from typing import Self
+from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .roles import ResourceRole
+
+
+def _decimal_json_schema(schema: dict[str, Any]) -> None:
+    schema.pop("anyOf", None)
+    schema["type"] = "number"
 
 
 class ResourceAssignment(BaseModel):
@@ -17,6 +22,7 @@ class ResourceAssignment(BaseModel):
         max_digits=4,
         decimal_places=2,
         description="Affectation en équivalent temps plein, entre 0.05 et 1.",
+        json_schema_extra=_decimal_json_schema,
     )
 
     @property

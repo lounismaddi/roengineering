@@ -82,6 +82,14 @@ def parse_xer(data: bytes):
 
 
 class ScheduleProposalTests(SimpleTestCase):
+    def test_resource_fraction_schema_is_a_single_number_for_gemini(self):
+        resource_schema = ScheduleProposal.model_json_schema()["$defs"][
+            "ResourceAssignment"
+        ]["properties"]["units_per_hour"]
+
+        self.assertEqual(resource_schema["type"], "number")
+        self.assertNotIn("anyOf", resource_schema)
+
     def test_requires_all_six_phases_and_a_valid_dependency_chain(self):
         proposal = sample_proposal()
 
@@ -188,6 +196,7 @@ class PlanningPageTests(SimpleTestCase):
             "action": "generate",
         }
 
+    @override_settings(GEMINI_API_KEY="", GEMINI_PLANNING_ENABLED=False)
     def test_pages_render_and_planning_is_off_by_default(self):
         schedule_response = self.client.get(reverse("ro_planning:schedule"))
         simulation_response = self.client.get(
@@ -207,6 +216,7 @@ class PlanningPageTests(SimpleTestCase):
         )
         self.assertContains(simulation_response, "ro3d-flow-toggle", html=False)
 
+    @override_settings(GEMINI_API_KEY="", GEMINI_PLANNING_ENABLED=False)
     @patch("ro_planning.views.generate_schedule_proposal")
     def test_disabled_post_never_calls_gemini(self, generate):
         response = self.client.post(
