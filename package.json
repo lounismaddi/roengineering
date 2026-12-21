@@ -1,0 +1,7 @@
+{
+  "name": "alluro-hydraulics-engineering",
+  "private": true,
+  "devDependencies": {
+    "htmx.org": "2.0.11"
+  }
+}

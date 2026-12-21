@@ -1,5 +1,69 @@
-# roengineering
+# Alluro Hydraulics Engineering
 
-A preliminary brackish-water reverse-osmosis sizing example is available in
-[brackish-ro-sizing-example.html](./brackish-ro-sizing-example.html). It is a
-screening example, not a final membrane projection or plant design.
+Site vitrine Django en français consacré au dessalement et au traitement de
+l’eau par osmose inverse. L’accueil, les pages Services, Procédé, Contact et
+À propos ainsi que le calculateur indicatif sont disponibles.
+
+Les coordonnées publiques sont centralisées dans `config/company.py`. Le
+formulaire de contact est désactivé par défaut; l’e-mail et le téléphone restent
+affichés comme moyens de contact. Le calculateur est une estimation indicative,
+à valider par un ingénieur.
+
+## Démarrage local
+
+Prérequis : Python 3.12 ou plus récent.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+```
+
+Générez une clé Django puis copiez-la dans `DJANGO_SECRET_KEY` de `.env` :
+
+```bash
+python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())'
+```
+
+Lancez les contrôles, tests et serveur local :
+
+```bash
+python manage.py check
+python manage.py test
+python manage.py runserver
+```
+
+Ouvrez ensuite <http://127.0.0.1:8000/>.
+
+Ne publiez jamais `.env`. GitHub Pages ne peut pas exécuter Django; une
+publication en ligne de l’application nécessitera un hébergeur Python.
+
+## Configuration du formulaire de contact
+
+Le formulaire ne transmet ni ne stocke de demande tant que
+`CONTACT_FORM_ENABLED=False`. Pour préparer l’envoi, configurez dans `.env` les
+paramètres du fournisseur SMTP (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
+`EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` ou `EMAIL_USE_SSL`) et une adresse
+expéditrice autorisée dans `DEFAULT_FROM_EMAIL`. Gardez tout identifiant ou mot
+de passe SMTP uniquement dans `.env`; ne les ajoutez jamais au dépôt.
+
+Testez d’abord la connexion en envoyant un e-mail de vérification à l’adresse de
+contact :
+
+```bash
+python manage.py shell -c "from django.conf import settings; from django.core.mail import send_mail; print(send_mail('Test SMTP Alluro', 'Vérification de la configuration SMTP.', settings.DEFAULT_FROM_EMAIL, ['contact@alluromz.com'], fail_silently=False))"
+```
+
+Le résultat doit être `1` et le message doit arriver à destination. Si le test
+échoue, laissez le formulaire désactivé et corrigez la configuration. Après
+confirmation de la réception, définissez `CONTACT_FORM_ENABLED=True` dans `.env`
+puis redémarrez Django. L’application exige le backend SMTP Django, un hôte, un
+port, une adresse expéditrice, un mode TLS ou SSL et des identifiants complets
+ou tous deux absents.
+
+Le formulaire applique une validation serveur, le jeton CSRF, un champ
+honeypot et une limite de cinq tentatives par adresse réseau sur une heure. La
+limite utilise le cache local Django par défaut; pour plusieurs processus ou
+instances, configurez un cache partagé avant le déploiement. Une erreur SMTP
+est signalée sans afficher de confirmation de succès.

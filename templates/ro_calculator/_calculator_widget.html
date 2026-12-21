@@ -1,0 +1,78 @@
+<div id="calculator-widget">
+  <form
+    class="calculator-form"
+    method="post"
+    action="{% url 'ro_calculator:calculator' %}"
+    hx-post="{% url 'ro_calculator:calculator' %}"
+    hx-target="#calculator-widget"
+    hx-swap="outerHTML"
+    hx-indicator="#calculator-indicator">
+    {% csrf_token %}
+    <div class="form-grid">
+      {% for field in form %}
+        {% if field.name != "feed_tds_mg_l" and field.name != "permeate_tds_mg_l" %}
+          {% include "ro_calculator/_field.html" with field=field %}
+        {% endif %}
+      {% endfor %}
+    </div>
+    <fieldset class="optional-fields">
+      <legend>Bilan de sel simplifié (facultatif)</legend>
+      <div class="form-grid">
+        {% for field in form %}
+          {% if field.name == "feed_tds_mg_l" or field.name == "permeate_tds_mg_l" %}
+            {% include "ro_calculator/_field.html" with field=field %}
+          {% endif %}
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+    {% endif %}
+    <div class="form-actions">
+      <button class="button button-primary" type="submit">Calculer l’estimation</button>
+      <span class="htmx-indicator" id="calculator-indicator" role="status">Calcul en cours…</span>
+    </div>
+  </form>
+
+  <div id="calculator-result" class="calculator-result" aria-live="polite" aria-atomic="true">
+    {% if result %}
+      <h2>Résultats de présélection</h2>
+      <p class="result-intro">Valeurs calculées à partir des entrées saisies. Le nombre d’éléments est arrondi au supérieur; le flux moyen est recalculé sur la surface retenue.</p>
+      <div class="table-wrap">
+        <table class="results-table">
+          <tbody>
+            <tr><th scope="row">Débit de perméat</th><td>{{ result.permeate_flow_m3h|floatformat:2 }} m³/h</td></tr>
+            <tr><th scope="row">Conversion / récupération</th><td>{{ result.recovery_percent|floatformat:2 }} %</td></tr>
+            <tr><th scope="row">Débit d’alimentation estimé</th><td>{{ result.feed_flow_m3h|floatformat:2 }} m³/h</td></tr>
+            <tr><th scope="row">Débit de concentrat estimé</th><td>{{ result.concentrate_flow_m3h|floatformat:2 }} m³/h</td></tr>
+            <tr><th scope="row">Nombre d’éléments estimé</th><td>{{ result.element_count }}</td></tr>
+            <tr><th scope="row">Surface active installée estimée</th><td>{{ result.total_membrane_area_m2|floatformat:2 }} m²</td></tr>
+            <tr><th scope="row">Flux moyen après arrondi</th><td>{{ result.average_flux_lmh|floatformat:2 }} LMH</td></tr>
+            <tr><th scope="row">Puissance estimée à l’arbre</th><td>{{ result.pump_shaft_power_kw|floatformat:2 }} kW</td></tr>
+            <tr><th scope="row">Puissance électrique estimée</th><td>{{ result.pump_electrical_power_kw|floatformat:2 }} kW</td></tr>
+            <tr><th scope="row">SEC estimée — pompe HP seule</th><td>{{ result.specific_energy_kwh_m3|floatformat:3 }} kWh/m³</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      {% if result.concentrate_tds_mg_l %}
+        <h3 class="salt-title">Bilan de sel indicatif (TDS)</h3>
+        <p>Approximation sans précipitation ni réaction chimique; TDS en mg/L, masses en kg/h.</p>
+        <div class="table-wrap">
+          <table class="results-table">
+            <tbody>
+              <tr><th scope="row">TDS estimé du concentrat</th><td>{{ result.concentrate_tds_mg_l|floatformat:1 }} mg/L</td></tr>
+              <tr><th scope="row">Masse de TDS à l’alimentation</th><td>{{ result.feed_salt_mass_kg_h|floatformat:2 }} kg/h</td></tr>
+              <tr><th scope="row">Masse de TDS au perméat</th><td>{{ result.permeate_salt_mass_kg_h|floatformat:2 }} kg/h</td></tr>
+              <tr><th scope="row">Masse de TDS au concentrat</th><td>{{ result.concentrate_salt_mass_kg_h|floatformat:2 }} kg/h</td></tr>
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    {% else %}
+      <p class="result-placeholder">Renseignez les champs requis puis calculez pour afficher une estimation. Les valeurs d’entrée resteront affichées en cas d’erreur.</p>
+    {% endif %}
+  </div>
+</div>
