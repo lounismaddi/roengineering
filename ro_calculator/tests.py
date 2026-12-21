@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from django.test import Client, SimpleTestCase
+from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 
 from .calculations import ROCalculationInputs, calculate_screening
@@ -19,6 +19,23 @@ def sample_inputs(**overrides) -> ROCalculationInputs:
     }
     values.update(overrides)
     return ROCalculationInputs(**values)
+
+
+COMPLETE_ION_ANALYSIS = {
+    "calcium_mg_l": Decimal("0"),
+    "magnesium_mg_l": Decimal("0"),
+    "sodium_mg_l": Decimal("229.9"),
+    "potassium_mg_l": Decimal("0"),
+    "barium_mg_l": Decimal("0"),
+    "strontium_mg_l": Decimal("0"),
+    "chloride_mg_l": Decimal("354.5"),
+    "sulfate_mg_l": Decimal("0"),
+    "bicarbonate_mg_l": Decimal("0"),
+    "carbonate_mg_l": Decimal("0"),
+    "nitrate_mg_l": Decimal("0"),
+    "fluoride_mg_l": Decimal("0"),
+    "silica_mg_l": Decimal("0"),
+}
 
 
 class CalculationTests(SimpleTestCase):
@@ -85,6 +102,46 @@ class CalculationTests(SimpleTestCase):
         self.assertIsNone(result.concentrate_tds_mg_l)
         self.assertIsNone(result.feed_salt_mass_kg_h)
 
+    def test_complete_ion_analysis_calculates_ideal_osmotic_pressure_and_balance(self):
+        result = calculate_screening(
+            sample_inputs(
+                **COMPLETE_ION_ANALYSIS,
+                design_temperature_c=Decimal("25"),
+                elements_per_pressure_vessel=6,
+            )
+        )
+
+        self.assertAlmostEqual(
+            float(result.feed_ideal_osmotic_pressure_bar),
+            0.4957,
+            places=3,
+        )
+        self.assertAlmostEqual(
+            float(result.ionic_charge_balance_error_percent),
+            0,
+            places=4,
+        )
+        self.assertEqual(result.estimated_pressure_vessel_count, 8)
+
+    def test_partial_ion_analysis_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "complete ionic analysis"):
+            calculate_screening(
+                sample_inputs(
+                    sodium_mg_l=Decimal("100"),
+                    design_temperature_c=Decimal("25"),
+                )
+            )
+
+    def test_unordered_temperature_range_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "temperatures"):
+            calculate_screening(
+                sample_inputs(
+                    minimum_temperature_c=Decimal("28"),
+                    design_temperature_c=Decimal("25"),
+                    maximum_temperature_c=Decimal("18"),
+                )
+            )
+
     def test_invalid_recovery_and_nonpositive_flow_are_rejected(self):
         for recovery in (Decimal("0"), Decimal("1"), Decimal("1.1")):
             with self.subTest(recovery=recovery), self.assertRaises(ValueError):
@@ -115,10 +172,17 @@ FORM_DATA = {
     "vfd_efficiency_percent": "97",
     "feed_tds_mg_l": "3000",
     "permeate_tds_mg_l": "100",
+    "minimum_temperature_c": "18",
+    "design_temperature_c": "23",
+    "maximum_temperature_c": "28",
+    "feed_ph": "7.2",
+    "sdi15": "2",
+    "turbidity_ntu": "0.3",
+    "elements_per_pressure_vessel": "6",
 }
 
 
-class CalculatorViewTests(SimpleTestCase):
+class CalculatorViewTests(TestCase):
     def test_get_displays_blank_inputs_and_an_initial_instruction(self):
         response = self.client.get(reverse("ro_calculator:calculator"))
 
@@ -137,7 +201,113 @@ class CalculatorViewTests(SimpleTestCase):
         self.assertContains(response, "Débit de concentrat")
         self.assertContains(response, "Puissance électrique")
         self.assertContains(response, "11700,0 mg/L")
+        self.assertContains(response, "Nombre arithmétique estimé de tubes")
+        self.assertContains(response, ">8<", html=False)
         self.assertContains(response, 'value="50"')
+        self.assertContains(response, "Télécharger le rapport PDF")
+
+    def test_report_endpoint_downloads_a_signed_pdf_for_the_submitted_case(self):
+        response = self.client.post(
+            reverse("ro_calculator:calculator"),
+            FORM_DATA,
+        )
+
+        report_response = self.client.get(response.context["report_url"])
+
+        self.assertEqual(report_response.status_code, 200)
+        self.assertEqual(report_response["Content-Type"], "application/pdf")
+        self.assertIn(b"%PDF-", report_response.content[:10])
+        self.assertIn(
+            'attachment; filename="estimation-ro-alluro.pdf"',
+            report_response["Content-Disposition"],
+        )
+        self.assertEqual(report_response["Cache-Control"], "private, no-store")
+
+    def test_complete_ion_form_displays_only_screening_chemistry_results(self):
+        data = {
+            **FORM_DATA,
+            **{name: str(value) for name, value in COMPLETE_ION_ANALYSIS.items()},
+        }
+
+        response = self.client.post(
+            reverse("ro_calculator:calculator"),
+            data,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Pression osmotique idéale estimée")
+        self.assertContains(response, "Écart de bilan ionique")
+        self.assertContains(response, "0,00 %")
+
+    def test_scenarios_can_be_compared_and_cleared_in_the_current_session(self):
+        first_response = self.client.post(
+            reverse("ro_calculator:calculator"),
+            {**FORM_DATA, "action": "compare"},
+        )
+        second_response = self.client.post(
+            reverse("ro_calculator:calculator"),
+            {
+                **FORM_DATA,
+                "permeate_flow_m3h": "40",
+                "action": "compare",
+            },
+        )
+
+        self.assertContains(first_response, "Scénario 1")
+        self.assertContains(second_response, "Scénario 2")
+        self.assertContains(second_response, "40,00")
+
+        clear_response = self.client.post(
+            reverse("ro_calculator:calculator"),
+            {"action": "clear_comparison"},
+        )
+
+        self.assertEqual(clear_response.status_code, 200)
+        self.assertNotContains(clear_response, "Scénario 1")
+        self.assertNotContains(clear_response, "Comparaison temporaire des scénarios")
+
+    def test_report_endpoint_rejects_an_invalid_signature(self):
+        response = self.client.get(
+            reverse("ro_calculator:report"),
+            {"token": "invalid-token"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "a expiré", status_code=400)
+
+    def test_report_download_requires_the_originating_session(self):
+        response = self.client.post(
+            reverse("ro_calculator:calculator"),
+            FORM_DATA,
+        )
+
+        other_client_response = Client().get(response.context["report_url"])
+
+        self.assertEqual(other_client_response.status_code, 400)
+        self.assertContains(
+            other_client_response,
+            "Ce rapport a expiré",
+            status_code=400,
+        )
+
+    def test_calculation_results_open_the_3d_page_with_the_same_values(self):
+        response = self.client.post(
+            reverse("ro_calculator:calculator"),
+            FORM_DATA,
+        )
+        simulation_response = self.client.get(response.context["simulation_url"])
+
+        self.assertEqual(simulation_response.status_code, 200)
+        self.assertContains(
+            simulation_response,
+            "Résultats associés au calcul indicatif",
+        )
+        self.assertContains(simulation_response, "50.00 m³/h")
+        self.assertContains(simulation_response, "66.67 m³/h")
+        self.assertContains(simulation_response, "16.67 m³/h")
+        self.assertContains(simulation_response, ">46<", html=False)
+        self.assertContains(simulation_response, ">8<", html=False)
+        self.assertContains(simulation_response, "11700.0 mg/L")
 
     def test_htmx_post_returns_only_the_calculator_widget(self):
         response = self.client.post(
@@ -149,6 +319,10 @@ class CalculatorViewTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "<!doctype html", html=False)
         self.assertContains(response, "Résultats de présélection")
+        self.assertContains(
+            response,
+            "Voir ces résultats dans la simulation 3D",
+        )
 
     def test_invalid_recovery_shows_inline_error_and_keeps_value(self):
         data = {**FORM_DATA, "recovery_percent": "100"}
@@ -162,7 +336,21 @@ class CalculatorViewTests(SimpleTestCase):
         self.assertContains(response, 'value="100"')
         self.assertNotContains(response, "Résultats de présélection")
 
-    def test_salt_balance_requires_both_optional_tds_values(self):
+    def test_permeate_tds_requires_feed_tds(self):
+        data = {**FORM_DATA, "feed_tds_mg_l": ""}
+        response = self.client.post(
+            reverse("ro_calculator:calculator"),
+            data,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "Le TDS d’alimentation est requis si le TDS du perméat est fourni.",
+        )
+        self.assertNotContains(response, "Résultats de présélection")
+
+    def test_feed_tds_can_be_recorded_without_calculating_a_salt_balance(self):
         data = {**FORM_DATA, "permeate_tds_mg_l": ""}
         response = self.client.post(
             reverse("ro_calculator:calculator"),
@@ -170,7 +358,39 @@ class CalculatorViewTests(SimpleTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Renseignez les deux valeurs de TDS")
+        self.assertContains(response, "Résultats de présélection")
+        self.assertNotContains(response, "Bilan de sel indicatif (TDS)")
+
+    def test_partial_ion_analysis_is_rejected(self):
+        data = {
+            **FORM_DATA,
+            **{
+                name: ""
+                for name in (
+                    "calcium_mg_l",
+                    "magnesium_mg_l",
+                    "sodium_mg_l",
+                    "potassium_mg_l",
+                    "barium_mg_l",
+                    "strontium_mg_l",
+                    "chloride_mg_l",
+                    "sulfate_mg_l",
+                    "bicarbonate_mg_l",
+                    "carbonate_mg_l",
+                    "nitrate_mg_l",
+                    "fluoride_mg_l",
+                    "silica_mg_l",
+                )
+            },
+            "sodium_mg_l": "100",
+        }
+        response = self.client.post(
+            reverse("ro_calculator:calculator"),
+            data,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "renseignez l’analyse complète")
         self.assertNotContains(response, "Résultats de présélection")
 
     def test_post_requires_csrf_token(self):

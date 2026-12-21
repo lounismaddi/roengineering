@@ -186,6 +186,19 @@ class PlanningPageTests(SimpleTestCase):
     def setUp(self):
         cache.clear()
 
+    def test_simulation_rejects_an_invalid_calculation_result_token(self):
+        response = self.client.get(
+            reverse("ro_planning:simulation_3d"),
+            {"calculation": "invalid-token"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(
+            response,
+            "Le résultat associé a expiré ou n’est pas valide.",
+            status_code=400,
+        )
+
     def valid_data(self):
         return {
             "project_name": "Station RO de démonstration",
@@ -212,7 +225,7 @@ class PlanningPageTests(SimpleTestCase):
         self.assertNotContains(schedule_response, GEMINI_SETTINGS["GEMINI_API_KEY"])
         self.assertContains(
             simulation_response,
-            "Schéma pédagogique uniquement.",
+            "Maquette pédagogique inspirée de la référence fournie.",
         )
         self.assertContains(simulation_response, "ro3d-flow-toggle", html=False)
 

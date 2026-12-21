@@ -10,6 +10,8 @@ from django.utils.crypto import salted_hmac
 from django.views.decorators.http import require_http_methods
 from pydantic import ValidationError
 
+from ro_calculator.simulation import load_simulation_snapshot
+
 from .forms import PlanningRequestForm
 from .gemini_service import GeminiGenerationError, generate_schedule_proposal
 from .schedule import SchedulePlan, compile_schedule
@@ -223,4 +225,27 @@ def schedule(request):
 
 
 def simulation_3d(request):
-    return render(request, "ro_planning/simulation_3d.html")
+    calculation_result = None
+    calculation_error = ""
+    response_status = 200
+    token = request.GET.get("calculation", "")
+
+    if token:
+        try:
+            calculation_result = load_simulation_snapshot(token)
+        except (signing.BadSignature, ValueError):
+            calculation_error = (
+                "Le résultat associé a expiré ou n’est pas valide. "
+                "Recalculez l’estimation puis ouvrez à nouveau la simulation 3D."
+            )
+            response_status = 400
+
+    return render(
+        request,
+        "ro_planning/simulation_3d.html",
+        {
+            "calculation_result": calculation_result,
+            "calculation_error": calculation_error,
+        },
+        status=response_status,
+    )

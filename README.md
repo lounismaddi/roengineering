@@ -30,6 +30,7 @@ python -c 'from django.core.management.utils import get_random_secret_key; print
 Lancez les contrôles, tests et serveur local :
 
 ```bash
+python manage.py migrate
 python manage.py check
 python manage.py test
 python manage.py runserver
@@ -72,8 +73,13 @@ est signalée sans afficher de confirmation de succès.
 ## Simulation 3D et planning Primavera P6
 
 Les pages sont accessibles à `/planning/simulation-3d/` et `/planning/`.
-La simulation 3D illustre le cheminement de l’eau dans un procédé RO; elle ne
-réalise aucun calcul hydraulique ni dimensionnement.
+Après un calcul valide, le lien « Voir ces résultats dans la simulation 3D »
+ouvre la maquette avec les débits, la récupération, le nombre d’éléments et
+les estimations de puissance et d’énergie correspondants. Le résultat est
+signé côté serveur et son lien expire après 24 heures. Les chiffres sont
+affichés à côté du modèle; ils ne modifient pas sa géométrie ni l’animation
+des flux. La scène reste illustrative et ne réalise aucun calcul hydraulique
+ni dimensionnement.
 
 Le planning en six phases est une estimation générée par Gemini. Les dates,
 durées et rôles génériques doivent être vérifiés par l’équipe projet. Au clic
@@ -100,6 +106,64 @@ Les ressources sont des rôles génériques sans coûts, et les charges peuvent
 être surallouées. Revérifiez calendriers, relations, charges et dates dans P6.
 L’export annonce le format XER 22.12; un import réel dans Primavera P6 22.12
 reste à valider avant tout usage de production.
+
+## Calculateur RO et rapport PDF
+
+Le calculateur accepte maintenant des données de contexte sur l’eau brute
+(température, pH, SDI15, turbidité, origine, prétraitement, fer, manganèse,
+bore, COT, chlore libre et alcalinité), un TDS d’alimentation indépendant et
+une analyse des principaux ions. Le contrôle ionique et l’estimation idéale de
+pression osmotique ne sont calculés que si toutes les espèces demandées et la
+température de calcul sont fournies. Ils n’incluent ni correction d’activité,
+ni spéciation, ni projection membranaire.
+
+Le nombre de tubes sous pression est un simple arrondi à partir du nombre
+d’éléments estimé et du nombre d’éléments par tube saisi par l’utilisateur.
+Aucun étagement ni équilibrage hydraulique n’est déduit. Le rapport PDF inclut
+les entrées, résultats, équations et limites; ses données sont conservées dans
+la session Django du navigateur d’origine, pendant au plus 24 heures. Le lien
+ne transporte pas l’analyse d’eau en clair et ne constitue pas un archivage de
+cas. Les liens ne sont pas partageables entre navigateurs.
+
+Ces ajouts ne remplacent pas une projection élément par élément, la vérification
+des sursaturations, le choix validé de membrane, l’analyse des pertes de charge,
+les courbes et le NPSH des pompes, un ERD ou le bilan énergétique complet. Les
+valeurs restent indicatives et doivent être validées par un ingénieur avec les
+données constructeur actuelles.
+
+## Préparation de la production
+
+Le développement local utilise SQLite et un cache mémoire. La configuration
+refuse maintenant de démarrer en mode production (`DJANGO_DEBUG=False`) sans
+hôtes autorisés, PostgreSQL (`DATABASE_URL`) et Redis (`DJANGO_CACHE_URL`).
+Exemple de forme, à remplacer par les valeurs du fournisseur d’hébergement :
+
+```dotenv
+DJANGO_DEBUG=False
+DJANGO_ALLOWED_HOSTS=www.exemple.tld
+DJANGO_CSRF_TRUSTED_ORIGINS=https://www.exemple.tld
+DATABASE_URL=postgresql://utilisateur:mot-de-passe@hote:5432/base
+DJANGO_CACHE_URL=redis://hote-redis:6379/0
+DJANGO_SECURE_SSL_REDIRECT=True
+DJANGO_SESSION_COOKIE_SECURE=True
+DJANGO_CSRF_COOKIE_SECURE=True
+DJANGO_SECURE_HSTS_SECONDS=0
+```
+
+Ne copiez pas des identifiants fictifs ou réels dans le dépôt. Utilisez le
+gestionnaire de secrets de l’hébergeur et le mode TLS documenté par le
+fournisseur PostgreSQL/Redis. Activez HSTS seulement après avoir confirmé le
+HTTPS sur toutes les routes et sous-domaines concernés; définissez ensuite
+une durée adaptée. `DJANGO_TRUST_X_FORWARDED_PROTO=True` est réservé aux
+déploiements derrière un proxy de confiance qui remplace lui-même l’en-tête
+`X-Forwarded-Proto`.
+
+Avant le lancement, exécutez les migrations, `python manage.py check --deploy`
+et les tests; configurez `collectstatic`, une stratégie de sauvegarde et la
+livraison SMTP. Vérifiez ensuite un e-mail reçu, une génération réelle Gemini
+sans données confidentielles et l’import du XER dans Primavera P6 22.12.
+Ces vérifications auprès des fournisseurs et logiciels ne peuvent pas être
+effectuées par les tests automatisés du dépôt.
 
 La dépendance Three.js est embarquée dans `static/vendor/`; npm n’est pas
 nécessaire pour lancer l’application. Après toute modification, vérifiez

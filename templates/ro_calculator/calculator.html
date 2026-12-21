@@ -49,8 +49,20 @@
         <dt>Bilan de sel facultatif</dt>
         <dd><code>Cc = (Qf × Cf − Qp × Cp) / Qc</code></dd>
       </div>
+      <div>
+        <dt>Nombre indicatif de tubes (si saisi)</dt>
+        <dd><code>Ntubes = ceil(Néléments / éléments par tube)</code></dd>
+      </div>
+      <div>
+        <dt>Pression osmotique idéale d’alimentation (analyse ionique saisie)</dt>
+        <dd><code>π = 0,08314 × T(K) × Σcᵢ(mol/L)</code></dd>
+      </div>
+      <div>
+        <dt>Contrôle de cohérence des charges ioniques</dt>
+        <dd><code>100 × |Σ cations − Σ anions| / ((Σ cations + Σ anions) / 2)</code></dd>
+      </div>
     </dl>
-    <p class="method-note">J en LMH, A en m² par élément, débits en m³/h, pression différentielle en bar, puissance en kW et SEC en kWh/m³. Le calcul du bilan de sel simplifie le TDS en concentration massique dissoute.</p>
+    <p class="method-note">J en LMH, A en m² par élément, débits en m³/h, pression différentielle en bar, puissance en kW et SEC en kWh/m³. Le bilan ionique compare des équivalents de charge; la pression osmotique est une estimation idéale sans correction d’activité ni spéciation.</p>
     <p class="method-note">Sans dispositif de récupération d’énergie (ERD) : la pompe haute pression est supposée traiter tout le débit d’alimentation. La puissance exclut les pompes d’appoint, le prétraitement et les auxiliaires.</p>
   </aside>
 </section>
@@ -59,12 +71,12 @@
   <div class="page-width">
     <h2>Ce que cette estimation ne valide pas</h2>
     <ul class="factor-list">
-      <li><strong>Pression d’osmose et NDP :</strong> la différence de pression est une entrée utilisateur; la pression nécessaire n’est pas calculée à partir d’une analyse ionique.</li>
+      <li><strong>Pression et NDP :</strong> la pression osmotique idéale affichée n’est pas une NDP. La pression de fonctionnement n’est pas calculée à partir des ions.</li>
       <li><strong>Configuration :</strong> le nombre d’éléments ne fixe ni le nombre de tubes sous pression, ni l’étagement, ni l’équilibrage hydraulique.</li>
-      <li><strong>Qualité et entartrage :</strong> aucune qualité de perméat ni conversion admissible n’est garantie par cet outil.</li>
-      <li><strong>Énergie de l’usine :</strong> la SEC affichée porte uniquement sur la pompe haute pression estimée, pas sur l’installation complète.</li>
+      <li><strong>Projection et entartrage :</strong> aucune projection élément par élément, saturation minérale, qualité de perméat ni conversion admissible n’est calculée.</li>
+      <li><strong>Pompe et énergie :</strong> aucune courbe de pompe, NPSH, ERD, pertes réseau ou auxiliaires; la SEC porte uniquement sur la pompe HP estimée.</li>
     </ul>
-    <p>Pour une conception, vérifiez l’analyse d’eau complète, le rejet du concentrat, les cas de température et les limites du fabricant avec son logiciel de projection actuel.</p>
+    <p>Pour une conception, vérifiez aussi les espèces non saisies (dont fer, manganèse, matières organiques et chlore), le rejet du concentrat, les cas de température, les limites par élément et les données membrane avec le logiciel constructeur actuel.</p>
   </div>
 </section>
 {% endblock %}

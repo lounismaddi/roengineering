@@ -8,9 +8,45 @@
 <section class="ro3d-hero page-width" aria-labelledby="ro3d-title">
   <p class="eyebrow">Procédé RO · visualisation interactive</p>
   <h1 id="ro3d-title">L’osmose inverse, en trois dimensions.</h1>
-  <p class="ro3d-lede">Explorez une représentation simplifiée du parcours de l’eau dans une filière d’osmose inverse.</p>
-  <p class="ro3d-disclaimer"><strong>Schéma pédagogique uniquement.</strong> Il ne s’agit pas d’une simulation hydraulique : aucune pression, qualité d’eau, performance de membrane ou donnée de dimensionnement n’est calculée.</p>
+  <p class="ro3d-lede">Explorez une maquette 3D d’une unité compacte de traitement, avec cuves, préfiltration, rack membranaire, pompes et armoires de commande.</p>
+  <p class="ro3d-disclaimer"><strong>Maquette pédagogique inspirée de la référence fournie.</strong> L’implantation et les équipements sont illustratifs : ce modèle ne représente pas un plan constructeur et ne calcule ni hydraulique, ni qualité d’eau, ni dimensionnement.</p>
 </section>
+
+{% if calculation_result %}
+<section class="ro3d-calculation page-width" aria-labelledby="ro3d-calculation-title">
+  <h2 id="ro3d-calculation-title">Résultats associés au calcul indicatif</h2>
+  <p>Ces valeurs proviennent du calculateur RO. Le nombre de tubes est un arrondi arithmétique basé sur les éléments par tube saisis. Elles sont affichées à côté du schéma et ne modifient ni sa géométrie ni la vitesse des flux animés.</p>
+  <div class="table-wrap">
+    <table class="results-table">
+      <tbody>
+        <tr><th scope="row">Débit de perméat</th><td>{{ calculation_result.permeate_flow_m3h }} m³/h</td></tr>
+        <tr><th scope="row">Récupération</th><td>{{ calculation_result.recovery_percent }} %</td></tr>
+        <tr><th scope="row">Débit d’alimentation</th><td>{{ calculation_result.feed_flow_m3h }} m³/h</td></tr>
+        <tr><th scope="row">Débit de concentrat</th><td>{{ calculation_result.concentrate_flow_m3h }} m³/h</td></tr>
+        <tr><th scope="row">Éléments estimés</th><td>{{ calculation_result.element_count }}</td></tr>
+        {% if calculation_result.estimated_pressure_vessel_count %}
+        <tr><th scope="row">Tubes estimés (arrondi arithmétique)</th><td>{{ calculation_result.estimated_pressure_vessel_count }}</td></tr>
+        {% endif %}
+        <tr><th scope="row">Flux moyen estimé</th><td>{{ calculation_result.average_flux_lmh }} LMH</td></tr>
+        <tr><th scope="row">Puissance électrique de la pompe HP</th><td>{{ calculation_result.pump_electrical_power_kw }} kW</td></tr>
+        <tr><th scope="row">SEC estimée — pompe HP seule</th><td>{{ calculation_result.specific_energy_kwh_m3 }} kWh/m³</td></tr>
+        {% if calculation_result.feed_ideal_osmotic_pressure_bar != None %}
+        <tr><th scope="row">Pression osmotique idéale d’alimentation (indicative)</th><td>{{ calculation_result.feed_ideal_osmotic_pressure_bar }} bar</td></tr>
+        {% endif %}
+        {% if calculation_result.ionic_charge_balance_error_percent != None %}
+        <tr><th scope="row">Écart de bilan ionique</th><td>{{ calculation_result.ionic_charge_balance_error_percent }} %</td></tr>
+        {% endif %}
+        {% if calculation_result.concentrate_tds_mg_l %}
+        <tr><th scope="row">TDS estimé du concentrat</th><td>{{ calculation_result.concentrate_tds_mg_l }} mg/L</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+  <p><a href="{% url 'ro_calculator:calculator' %}">Revenir au calculateur RO</a> pour modifier les entrées.</p>
+</section>
+{% elif calculation_error %}
+<p class="contact-status contact-status-error page-width" role="alert">{{ calculation_error }}</p>
+{% endif %}
 
 <section class="ro3d-explorer page-width" aria-label="Visualisation 3D du procédé">
   <div class="ro3d-scene-panel">
@@ -28,18 +64,18 @@
   <aside class="ro3d-legend" aria-labelledby="ro3d-legend-title">
     <h2 id="ro3d-legend-title">Étapes représentées</h2>
     <ol>
-      <li><span class="ro3d-number">01</span><div><strong>Eau brute</strong><p>Alimentation de la filière.</p></div></li>
-      <li><span class="ro3d-number">02</span><div><strong>Prétraitement</strong><p>Étape à définir à partir de l’analyse d’eau.</p></div></li>
-      <li><span class="ro3d-number">03</span><div><strong>Pompe haute pression</strong><p>Représentation d’un équipement, sans pression simulée.</p></div></li>
-      <li><span class="ro3d-number">04</span><div><strong>Membranes RO</strong><p>Séparation schématique en deux flux.</p></div></li>
-      <li><span class="ro3d-number">05</span><div><strong>Perméat et concentrat</strong><p>Sorties distinctes du procédé.</p></div></li>
+      <li><span class="ro3d-number">01</span><div><strong>Cuve d’alimentation</strong><p>Réservoir inox illustratif en amont du procédé.</p></div></li>
+      <li><span class="ro3d-number">02</span><div><strong>Préfiltration</strong><p>Corps verticaux schématiques avant la pompe haute pression.</p></div></li>
+      <li><span class="ro3d-number">03</span><div><strong>Rack membranaire</strong><p>Vaisseaux de pression horizontaux montés sur châssis.</p></div></li>
+      <li><span class="ro3d-number">04</span><div><strong>Dosage et commande</strong><p>Cuves de réactifs, pompes doseuses et armoires génériques.</p></div></li>
+      <li><span class="ro3d-number">05</span><div><strong>Perméat et concentrat</strong><p>Deux lignes de sortie représentées par des flux animés.</p></div></li>
     </ol>
   </aside>
 </section>
 
 <section class="ro3d-process page-width" aria-labelledby="ro3d-process-title">
   <h2 id="ro3d-process-title">Lecture du schéma</h2>
-  <p>L’eau d’alimentation traverse le prétraitement, puis la pompe fournit la pression nécessaire à la séparation membranaire. Le modèle montre ensuite le perméat et le concentrat comme deux flux distincts. La configuration réelle dépend des analyses, des objectifs de qualité, des limites de rejet et des données constructeur.</p>
+  <p>L’eau d’alimentation traverse les filtres et la pompe haute pression avant d’entrer dans les vaisseaux membranaires. Le perméat et le concentrat sont figurés par des lignes distinctes. Les cuves orange représentent des équipements de dosage génériques; le choix réel du prétraitement, des réactifs, des matériaux et de l’implantation dépend des analyses, des calculs et des données constructeur.</p>
 </section>
 {% endblock %}
 
