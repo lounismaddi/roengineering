@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "pages",
     "ro_calculator",
+    "ro_planning",
 ]
 
 MIDDLEWARE = [
@@ -97,6 +98,9 @@ EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
 EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "10"))
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "")
 CONTACT_FORM_ENABLED = env_bool("CONTACT_FORM_ENABLED", False)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_PLANNING_ENABLED = env_bool("GEMINI_PLANNING_ENABLED", False)
 
 AUTH_PASSWORD_VALIDATORS = [
     {

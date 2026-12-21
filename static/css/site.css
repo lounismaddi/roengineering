@@ -606,6 +606,297 @@ h3 {
   overflow: hidden;
 }
 
+.ro3d-hero,
+.planning-hero {
+  padding-block: clamp(48px, 8vw, 88px) var(--space-4);
+}
+
+.ro3d-hero h1,
+.planning-hero h1 {
+  max-width: 900px;
+}
+
+.ro3d-lede,
+.planning-lede {
+  max-width: 780px;
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+.ro3d-disclaimer,
+.planning-warning,
+.data-transfer-notice {
+  border-inline-start: 4px solid #9a5b00;
+  padding: var(--space-3) var(--space-4);
+  color: #693e00;
+  background: #fff6e8;
+}
+
+.ro3d-disclaimer {
+  max-width: 900px;
+  margin-block-start: var(--space-4);
+}
+
+.ro3d-explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.75fr);
+  align-items: start;
+  gap: var(--space-5);
+  padding-block-end: clamp(48px, 7vw, 80px);
+}
+
+.ro3d-scene-panel,
+.ro3d-legend,
+.planning-input-panel {
+  min-width: 0;
+}
+
+.ro3d-scene {
+  position: relative;
+  min-height: 420px;
+  height: min(62vh, 560px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: grab;
+  touch-action: none;
+}
+
+.ro3d-scene:active {
+  cursor: grabbing;
+}
+
+.ro3d-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ro3d-loading {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: var(--space-2);
+  inset-inline: var(--space-3);
+  margin: 0;
+  border-radius: 6px;
+  padding: var(--space-2) var(--space-3);
+  color: var(--ink);
+  background: rgb(255 255 255 / 92%);
+  pointer-events: none;
+}
+
+.ro3d-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.ro3d-controls button {
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ro3d-controls button:focus-visible,
+.planning-form button:focus-visible,
+.planning-download-form button:focus-visible {
+  outline: 3px solid var(--alluro-cyan-300);
+  outline-offset: 3px;
+}
+
+.ro3d-controls #ro3d-zoom-in,
+.ro3d-controls #ro3d-zoom-out {
+  min-width: 44px;
+  padding-inline: var(--space-3);
+  color: var(--ink);
+  background: var(--white);
+}
+
+.ro3d-legend {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: var(--space-4);
+  background: var(--white);
+}
+
+.ro3d-legend h2,
+.planning-input-panel h2,
+.planning-preview h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.ro3d-legend ol {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ro3d-legend li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: var(--space-3);
+  border-top: 1px solid var(--line);
+  padding-block-start: var(--space-3);
+}
+
+.ro3d-number {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--white);
+  background: var(--alluro-blue-800);
+  font-weight: 700;
+}
+
+.ro3d-legend li p {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+}
+
+.ro3d-process {
+  max-width: 900px;
+  padding-block: var(--space-5) clamp(48px, 7vw, 80px);
+  border-top: 1px solid var(--line);
+}
+
+.ro3d-process p {
+  color: var(--muted);
+}
+
+.planning-warning {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 980px;
+  margin-block-start: var(--space-4);
+}
+
+.planning-workspace {
+  display: grid;
+  gap: var(--space-6);
+  padding-block-end: clamp(48px, 7vw, 80px);
+}
+
+.planning-input-panel {
+  max-width: 980px;
+}
+
+.planning-input-panel > .calculator-form {
+  margin-block-start: var(--space-4);
+}
+
+.data-transfer-notice {
+  margin-block-end: var(--space-4);
+  font-weight: 600;
+}
+
+.planning-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.planning-fields > :last-child {
+  grid-column: 1 / -1;
+}
+
+.planning-preview {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-block-start: var(--space-5);
+}
+
+.planning-preview-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.planning-preview-heading h2 {
+  overflow-wrap: anywhere;
+}
+
+.planning-finish {
+  border-inline-start: 3px solid var(--alluro-blue-500);
+  padding-inline-start: var(--space-3);
+  color: var(--muted);
+}
+
+.planning-finish strong {
+  color: var(--ink);
+}
+
+.planning-calendar-note {
+  color: var(--muted);
+}
+
+.planning-assumptions {
+  padding-inline-start: 1.5rem;
+}
+
+.planning-assumptions li {
+  margin-block: var(--space-2);
+}
+
+.table-scroll {
+  max-width: 100%;
+  margin-block: var(--space-4);
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.planning-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  background: var(--white);
+  font-size: 0.95rem;
+}
+
+.planning-table th,
+.planning-table td {
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+  vertical-align: top;
+}
+
+.planning-table th {
+  color: var(--white);
+  background: var(--ink);
+}
+
+.planning-table td code {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.planning-download-form {
+  margin-block-start: var(--space-4);
+}
+
+.planning-download-form button {
+  min-height: 48px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.planning-form .button:disabled {
+  border-color: var(--muted);
+  color: var(--white);
+  background: var(--muted);
+  cursor: not-allowed;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -1429,6 +1720,15 @@ h3 {
     gap: var(--space-4);
   }
 
+  .ro3d-explorer,
+  .planning-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .planning-fields > :last-child {
+    grid-column: auto;
+  }
+
   .contact-layout {
     grid-template-columns: 1fr;
   }
@@ -1496,6 +1796,15 @@ h3 {
   .about-cta {
     grid-template-columns: 1fr;
     gap: var(--space-3);
+  }
+
+  .ro3d-scene {
+    min-height: 320px;
+    height: 380px;
+  }
+
+  .ro3d-controls .button {
+    width: 100%;
   }
 
   .ro-train {

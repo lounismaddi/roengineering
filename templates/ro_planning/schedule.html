@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Planning RO vers Primavera P6 | Alluro Hydraulics Engineering{% endblock %}
+{% block meta_description %}Préparez un brouillon de planning d’osmose inverse en six phases et exportez-le au format XER pour Primavera P6 22.12.{% endblock %}
+
+{% block content %}
+<section class="planning-hero page-width" aria-labelledby="planning-title">
+  <p class="eyebrow">Planning de projet · XER · P6 22.12</p>
+  <h1 id="planning-title">Préparer un planning RO en six phases.</h1>
+  <p class="planning-lede">Gemini propose un brouillon de tâches, de dépendances et d’affectations génériques. Les dates, durées et charges doivent être revues par l’équipe projet avant toute utilisation.</p>
+  <div class="planning-warning" role="note">
+    <strong>Estimation préliminaire, pas un planning approuvé.</strong>
+    <span>Les rôles sont génériques, sans coûts ni personnes réelles. Des surallocations sont possibles; vérifiez les calendriers, capacités, dépendances et dates dans P6. Le débit saisi sert uniquement de contexte et n’est pas une donnée de dimensionnement.</span>
+  </div>
+</section>
+
+<section class="planning-workspace page-width" aria-label="Génération du planning">
+  <div class="planning-input-panel">
+    <h2>Informations du projet</h2>
+    <p class="data-transfer-notice">En cliquant sur « Générer le brouillon avec Gemini », le nom du projet, la date de début, le calendrier, le débit facultatif et le contexte transmis seront envoyés à l’API Google Gemini. N’incluez pas d’informations confidentielles.</p>
+
+    {% if error_message %}
+    <p class="contact-status contact-status-error" role="alert">{{ error_message }}</p>
+    {% endif %}
+
+    {% if not planning_enabled %}
+    <p class="contact-status contact-status-warning" role="status">La génération est désactivée. Configurez GEMINI_API_KEY et GEMINI_PLANNING_ENABLED côté serveur après vérification de la clé et des limites de facturation.</p>
+    {% endif %}
+
+    <form class="calculator-form planning-form" method="post" action="{% url 'ro_planning:schedule' %}">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+      {% endif %}
+      <div class="planning-fields">
+        {% for field in form %}
+        <div class="field-group">
+          {{ field.label_tag }}
+          {{ field }}
+          {% if field.help_text %}<p class="field-help" id="id_{{ field.name }}_help">{{ field.help_text }}</p>{% endif %}
+          <div class="field-errors" id="id_{{ field.name }}_errors">{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="form-actions">
+        <button class="button button-primary" type="submit" name="action" value="generate" {% if not planning_enabled %}disabled{% endif %}>Générer le brouillon avec Gemini</button>
+      </div>
+    </form>
+  </div>
+
+  {% if plan %}
+  <section class="planning-preview" aria-labelledby="planning-preview-title">
+    <div class="planning-preview-heading">
+      <div>
+        <p class="eyebrow">Brouillon Gemini · à vérifier</p>
+        <h2 id="planning-preview-title">{{ plan.project_name }}</h2>
+      </div>
+      <p class="planning-finish">Fin prévisionnelle estimée<br><strong>{{ plan.finish|date:"j F Y H:i" }}</strong></p>
+    </div>
+
+    <p class="planning-calendar-note">Calendrier : {{ plan.working_days_per_week }} jours ouvrés par semaine, 8 h par jour. Une unité de ressource correspond à un ETP générique. Aucun taux de coût n’est fourni.</p>
+
+    <h3>Hypothèses générées par Gemini</h3>
+    <ul class="planning-assumptions">{% for assumption in plan.proposal.assumptions %}<li>{{ assumption }}</li>{% endfor %}</ul>
+
+    <div class="table-scroll" role="region" aria-label="Aperçu des tâches générées" tabindex="0">
+      <table class="planning-table">
+        <thead><tr><th>Phase / code</th><th>Activité</th><th>Début estimé</th><th>Fin estimée</th><th>Durée ouvrée</th><th>Affectations génériques</th><th>Prédécesseurs</th></tr></thead>
+        <tbody>
+          {% for item in plan.activities %}
+          <tr>
+            <td>Phase {{ item.activity.phase_number }}<br><code>{{ item.activity.activity_code }}</code></td>
+            <td>{{ item.activity.name }}</td>
+            <td>{{ item.start|date:"j M Y H:i" }}</td>
+            <td>{{ item.finish|date:"j M Y H:i" }}</td>
+            <td>{{ item.activity.duration_workdays }} j</td>
+            <td>            {% for assignment in item.activity.resources %}{{ assignment.role_label }} — {{ assignment.fte_percent }} % (ETP){% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+            <td>{{ item.activity.predecessors|join:", "|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <form class="planning-download-form" method="post" action="{% url 'ro_planning:schedule' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="download">
+      <input type="hidden" name="preview_token" value="{{ preview_token }}">
+      <button class="button button-primary" type="submit">Télécharger le fichier XER P6 22.12</button>
+    </form>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
