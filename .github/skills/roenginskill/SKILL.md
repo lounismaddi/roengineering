@@ -1,4 +1,4 @@
----
+python installer_skills_ro.py---
 name: reverse-osmosis-hydraulics
 description: Hydraulic and process engineering for reverse osmosis (RO) plants (brackish, seawater, reuse). Use for RO sizing, recovery, flux, array/stage design, osmotic pressure and NDP, high-pressure and booster pumps, energy recovery devices, specific energy, pipe sizing, head loss, NPSH, water hammer, CIP and flushing hydraulics, scaling checks, performance normalization, troubleshooting, and code that calculates any of these.
 ---
