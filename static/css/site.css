@@ -592,9 +592,10 @@ h3 {
 }
 
 .contact-form .button:disabled {
-  border-color: #71849d;
+  border-color: var(--muted);
   color: #fff;
-  background: #71849d;
+  background: var(--muted);
+  cursor: not-allowed;
 }
 
 .contact-honeypot {

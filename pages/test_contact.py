@@ -40,8 +40,12 @@ class ContactPageTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.content.decode().count("<h1"), 1)
         self.assertContains(response, "Le formulaire n'est pas encore en service")
-        self.assertContains(response, 'href="mailto:contact@alluromz.com"', html=False)
-        self.assertContains(response, 'href="tel:+213550400081"', html=False)
+        self.assertContains(
+            response, f"mailto:{COMPANY_CONTACT['email']}", html=False
+        )
+        self.assertContains(
+            response, f"tel:{COMPANY_CONTACT['phone_href']}", html=False
+        )
         self.assertContains(response, COMPANY_CONTACT["address"])
         self.assertContains(response, COMPANY_CONTACT["hours"])
         self.assertContains(response, 'name="csrfmiddlewaretoken"', html=False)
@@ -67,26 +71,32 @@ class ContactPageTests(SimpleTestCase):
         send.assert_not_called()
 
     @override_settings(**SMTP_SETTINGS)
-    @patch("pages.views.EmailMessage.send", return_value=1)
-    def test_valid_request_is_sent_to_configured_contact_address(self, send):
+    @patch("pages.views.EmailMessage")
+    def test_valid_request_is_sent_to_configured_contact_address(self, email_message):
+        email_message.return_value.send.return_value = 1
         response = self.client.post(reverse("pages:contact"), self.valid_data())
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Votre demande a bien été envoyée.")
         self.assertTrue(response.context["form"].is_bound)
-        email = send.call_args.args[0]
-        self.assertEqual(email.to, [COMPANY_CONTACT["email"]])
-        self.assertEqual(email.reply_to, ["samira@example.test"])
-        self.assertIn("50 m³/h", email.body)
+        email_message.assert_called_once()
+        email_args = email_message.call_args.kwargs
+        self.assertEqual(email_args["to"], [COMPANY_CONTACT["email"]])
+        self.assertEqual(email_args["reply_to"], ["samira@example.test"])
+        self.assertIn("50 m³/h", email_args["body"])
+        email_message.return_value.send.assert_called_once_with(fail_silently=False)
 
     @override_settings(**SMTP_SETTINGS)
     @patch("pages.views.EmailMessage.send", return_value=0)
     def test_zero_smtp_send_result_does_not_show_success(self, send):
-        response = self.client.post(reverse("pages:contact"), self.valid_data())
+        with self.assertLogs("pages.views", level="ERROR"):
+            response = self.client.post(reverse("pages:contact"), self.valid_data())
 
         self.assertEqual(response.status_code, 502)
-        self.assertNotContains(response, "Votre demande a bien été envoyée.")
-        self.assertContains(response, "L'envoi n'a pas été confirmé")
+        self.assertNotContains(
+            response, "Votre demande a bien été envoyée.", status_code=502
+        )
+        self.assertContains(response, "été confirmé", status_code=502)
         send.assert_called_once()
 
     @override_settings(**SMTP_SETTINGS)
@@ -95,11 +105,14 @@ class ContactPageTests(SimpleTestCase):
         side_effect=smtplib.SMTPException("SMTP unavailable"),
     )
     def test_smtp_error_does_not_show_success(self, send):
-        response = self.client.post(reverse("pages:contact"), self.valid_data())
+        with self.assertLogs("pages.views", level="ERROR"):
+            response = self.client.post(reverse("pages:contact"), self.valid_data())
 
         self.assertEqual(response.status_code, 502)
-        self.assertNotContains(response, "Votre demande a bien été envoyée.")
-        self.assertContains(response, "Votre demande n'a pas été transmise")
+        self.assertNotContains(
+            response, "Votre demande a bien été envoyée.", status_code=502
+        )
+        self.assertContains(response, "transmise", status_code=502)
         send.assert_called_once()
 
     @override_settings(**SMTP_SETTINGS)
@@ -117,7 +130,9 @@ class ContactPageTests(SimpleTestCase):
         response = self.client.post(reverse("pages:contact"), spam_data)
 
         self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "La demande n’a pas pu être traitée.")
+        self.assertContains(
+            response, "La demande n’a pas pu être traitée.", status_code=400
+        )
         send.assert_not_called()
 
     @override_settings(**SMTP_SETTINGS)

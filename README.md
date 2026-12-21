@@ -52,7 +52,7 @@ Testez d’abord la connexion en envoyant un e-mail de vérification à l’adre
 contact :
 
 ```bash
-python manage.py shell -c "from django.conf import settings; from django.core.mail import send_mail; print(send_mail('Test SMTP Alluro', 'Vérification de la configuration SMTP.', settings.DEFAULT_FROM_EMAIL, ['contact@alluromz.com'], fail_silently=False))"
+python manage.py shell -c "from config.company import COMPANY_CONTACT; from django.conf import settings; from django.core.mail import send_mail; print(send_mail('Test SMTP Alluro', 'Vérification de la configuration SMTP.', settings.DEFAULT_FROM_EMAIL, [COMPANY_CONTACT['email']], fail_silently=False))"
 ```
 
 Le résultat doit être `1` et le message doit arriver à destination. Si le test
